@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bloom — Bouquet Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0a0806;
+  --panel:#0f0d0a;
+  --panel2:#131009;
+  --border:#221c13;
+  --border2:#2e2518;
+  --accent:#c4a35a;
+  --accent-dim:#8a6e3a;
+  --text:#e2d5c0;
+  --muted:#6b5c48;
+  --muted2:#4a3e30;
+  --danger:#8b3a3a;
+  --canvas-bg:#0c0a07;
+  --layer-hover:#1a1510;
+  --layer-selected:#1f1a12;
+}
+
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+
+/* ═══ SCROLLBAR ═══ */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ═══ HEADER ═══ */
+header{
+  height:48px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:20;
+}
+.logo{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.45rem;font-style:italic;
+  color:var(--accent);letter-spacing:.03em;
+  display:flex;align-items:baseline;gap:10px;
+}
+.logo-sub{
+  font-family:'DM Sans',sans-serif;font-style:normal;
+  font-size:.65rem;font-weight:300;
+  color:var(--muted);letter-spacing:.22em;text-transform:uppercase;
+}
+.header-right{display:flex;gap:8px;align-items:center}
+
+/* ═══ BUTTONS ═══ */
+.btn{
+  border:none;border-radius:3px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;letter-spacing:.07em;
+  text-transform:uppercase;transition:all .18s;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.btn-sm{padding:5px 13px;font-size:.68rem}
+.btn-md{padding:7px 18px;font-size:.72rem}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+.btn-accent{background:var(--accent);color:#080604;font-weight:500}
+.btn-accent:hover{background:#d4b46a}
+.btn-danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.btn-danger:hover{background:var(--danger);color:#fff}
+
+/* ═══ WORKSPACE — 3-column ═══ */
+.workspace{
+  display:grid;
+  grid-template-columns:200px 1fr 210px;
+  height:calc(100vh - 48px);
+  overflow:hidden;
+}
+
+/* ═══ LEFT PANEL — Flower Picker ═══ */
+.panel-left{
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.panel-header{
+  padding:12px 14px 10px;
+  font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);flex-shrink:0;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:6px;
+}
+.panel-header::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.6}
+
+.flower-grid{
+  flex:1;overflow-y:auto;
+  padding:10px;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;align-content:start;
+}
+
+.flower-card{
+  background:#161210;
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:9px 5px 7px;
+  display:flex;flex-direction:column;
+  align-items:center;gap:5px;
+  cursor:pointer;
+  transition:all .2s;user-select:none;
+  position:relative;overflow:hidden;
+}
+.flower-card::after{
+  content:'+ add';
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,#1c1710dd);
+  color:var(--accent);
+  font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;
+  text-align:center;padding:6px 0 5px;
+  opacity:0;transition:opacity .2s;
+}
+.flower-card:hover{border-color:var(--accent-dim);background:#1c1710;transform:translateY(-1px)}
+.flower-card:hover::after{opacity:1}
+.flower-card:active{transform:scale(.96)}
+.flower-card img{width:62px;height:62px;object-fit:contain;pointer-events:none}
+.flower-card-name{font-size:.64rem;color:var(--muted);text-align:center;letter-spacing:.04em}
+
+/* ═══ CANVAS ═══ */
+.canvas-area{
+  display:flex;flex-direction:column;
+  overflow:hidden;background:var(--canvas-bg);
+  position:relative;
+}
+.canvas-bar{
+  height:36px;flex-shrink:0;
+  display:flex;align-items:center;
+  padding:0 14px;gap:10px;
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+  font-size:.67rem;color:var(--muted);
+}
+.canvas-bar-dot{width:4px;height:4px;border-radius:50%;background:var(--muted2);flex-shrink:0}
+.canvas-bar-count{margin-left:auto;color:var(--muted2);font-size:.65rem}
+.canvas-bar-count span{color:var(--accent);font-size:.78rem;font-weight:500}
+
+#canvas{
+  flex:1;position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse 70% 65% at 50% 60%,#17120a 0%,var(--canvas-bg) 100%);
+}
+#canvas::before{
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(#1a140a 1px,transparent 1px),
+    linear-gradient(90deg,#1a140a 1px,transparent 1px);
+  background-size:48px 48px;
+  opacity:.18;pointer-events:none;
+}
+/* vignette */
+#canvas::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 100% 100% at 50% 50%,transparent 55%,#0a080600 55%,#0a0806aa 100%);
+  pointer-events:none;z-index:0;
+}
+
+.holder-img{
+  position:absolute;bottom:0;left:50%;
+  transform:translateX(-50%);
+  width:200px;object-fit:contain;
+  pointer-events:none;z-index:1;
+}
+
+.canvas-empty{
+  position:absolute;top:42%;left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;z-index:0;
+}
+.canvas-empty-title{
+  font-family:'Cormorant Garamond',serif;
+  font-style:italic;font-size:1.4rem;
+  color:var(--muted2);margin-bottom:6px;
+}
+.canvas-empty-sub{font-size:.7rem;color:var(--muted2);opacity:.5;letter-spacing:.1em;text-transform:uppercase}
+
+/* ═══ PLACED FLOWERS ═══ */
+.placed-flower{
+  position:absolute;
+  cursor:grab;user-select:none;touch-action:none;
+  z-index:2;
+}
+.placed-flower:active{cursor:grabbing}
+.placed-flower img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block}
+.placed-flower.hidden-flower{opacity:.25;pointer-events:none}
+
+.placed-flower.selected{
+  outline:1.5px dashed var(--accent);
+  outline-offset:5px;
+}
+.placed-flower.selected::before{
+  content:'';position:absolute;inset:-6px;
+  border:1px solid var(--accent-dim);
+  border-radius:2px;opacity:.3;pointer-events:none;
+}
+
+/* rotate handle */
+.rot-handle{
+  display:none;
+  position:absolute;top:-26px;left:50%;
+  transform:translateX(-50%);
+  width:16px;height:16px;
+  background:var(--accent);border-radius:50%;
+  cursor:crosshair;z-index:10;
+  align-items:center;justify-content:center;
+  font-size:9px;color:#080604;
+}
+.placed-flower.selected .rot-handle{display:flex}
+
+/* resize handle */
+.rsz-handle{
+  display:none;
+  position:absolute;bottom:-7px;right:-7px;
+  width:13px;height:13px;
+  background:var(--accent);border-radius:2px;
+  cursor:se-resize;z-index:10;
+}
+.placed-flower.selected .rsz-handle{display:block}
+
+/* inline toolbar (above flower) */
+.f-toolbar{
+  display:none;
+  position:absolute;
+  bottom:calc(100% + 10px);left:50%;
+  transform:translateX(-50%);
+  background:#1a150fef;
+  border:1px solid var(--border2);
+  border-radius:5px;
+  padding:4px 6px;gap:4px;
+  white-space:nowrap;z-index:50;
+  backdrop-filter:blur(6px);
+  align-items:center;
+}
+.placed-flower.selected .f-toolbar{display:flex}
+.ftb{
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--text);
+  font-size:.6rem;padding:2px 6px;
+  border-radius:2px;cursor:pointer;
+  transition:all .15s;white-space:nowrap;
+}
+.ftb:hover{border-color:var(--accent);color:var(--accent)}
+.ftb.ftb-del:hover{border-color:var(--danger);color:var(--danger)}
+.ftb-sep{width:1px;height:12px;background:var(--border2);flex-shrink:0}
+
+/* ═══ RIGHT PANEL — Layers ═══ */
+.panel-right{
+  background:var(--panel);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+
+.layers-list{
+  flex:1;overflow-y:auto;
+  padding:6px;
+  display:flex;flex-direction:column;gap:4px;
+}
+
+.layer-item{
+  background:#161210;
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:7px 9px;
+  display:flex;align-items:center;gap:7px;
+  cursor:pointer;
+  transition:all .18s;
+  user-select:none;
+  position:relative;
+}
+.layer-item:hover{background:var(--layer-hover);border-color:var(--border2)}
+.layer-item.layer-selected{background:var(--layer-selected);border-color:var(--accent-dim)}
+.layer-item.layer-hidden{opacity:.45}
+
+/* drag-to-reorder grip */
+.layer-grip{
+  color:var(--muted2);font-size:.75rem;
+  cursor:grab;flex-shrink:0;padding:0 1px;
+  line-height:1;
+}
+.layer-grip:active{cursor:grabbing}
+
+.layer-thumb{
+  width:28px;height:28px;flex-shrink:0;
+  object-fit:contain;border-radius:3px;
+  background:#0f0d0a;
+  border:1px solid var(--border);
+}
+.layer-info{flex:1;min-width:0}
+.layer-name{font-size:.7rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer-sub{font-size:.6rem;color:var(--muted);margin-top:1px}
+
+.layer-actions{display:flex;gap:3px;flex-shrink:0}
+.layer-btn{
+  background:transparent;border:none;
+  color:var(--muted2);font-size:.8rem;
+  cursor:pointer;padding:2px 3px;
+  border-radius:3px;transition:all .15s;line-height:1;
+}
+.layer-btn:hover{color:var(--text);background:var(--border)}
+.layer-btn.l-del:hover{color:var(--danger)}
+.layer-btn.l-vis.hidden-icon{color:var(--accent-dim)}
+
+/* layer order label */
+.layer-order{
+  position:absolute;top:4px;right:6px;
+  font-size:.55rem;color:var(--muted2);
+}
+
+/* layer empty */
+.layers-empty{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:6px;padding:20px;text-align:center;
+}
+.layers-empty p{font-size:.7rem;color:var(--muted2);line-height:1.5}
+
+/* layer bottom actions */
+.layers-footer{
+  border-top:1px solid var(--border);
+  padding:8px;
+  display:flex;flex-direction:column;gap:6px;
+}
+
+/* ═══ SUBMIT MODAL ═══ */
+.overlay{
+  display:none;position:fixed;inset:0;
+  background:#0a080690;
+  z-index:200;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+.overlay.active{display:flex}
+.modal{
+  background:var(--panel);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  padding:36px 40px;
+  text-align:center;max-width:400px;width:90%;
+  animation:fadeUp .28s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.9rem;font-style:italic;
+  color:var(--accent);margin-bottom:6px;
+}
+.modal-sub{font-size:.78rem;color:var(--muted);line-height:1.6;margin-bottom:20px}
+#exportCanvas{width:100%;border-radius:6px;border:1px solid var(--border);margin-bottom:18px}
+.modal-actions{display:flex;gap:8px;justify-content:center}
+
+/* ═══ TOAST ═══ */
+.toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:#1e1912;border:1px solid var(--accent-dim);
+  color:var(--accent);padding:7px 18px;
+  border-radius:3px;font-size:.72rem;
+  letter-spacing:.08em;opacity:0;
+  transition:all .25s;pointer-events:none;z-index:300;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Bloom <span class="logo-sub">Bouquet Studio</span></div>
+  <div class="header-right">
+    <button class="btn btn-sm btn-ghost" onclick="clearAll()">Clear All</button>
+    <button class="btn btn-sm btn-accent" onclick="submitBouquet()">✦ Save Bouquet</button>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- ══ LEFT: Flower Picker ══ -->
+  <aside class="panel-left">
+    <div class="panel-header">Flowers</div>
+    <div class="flower-grid" id="flowerGrid"></div>
+  </aside>
+
+  <!-- ══ CENTER: Canvas ══ -->
+  <div class="canvas-area">
+    <div class="canvas-bar">
+      <div class="canvas-bar-dot"></div>
+      Click flower to add &nbsp;·&nbsp; Drag to move &nbsp;·&nbsp; Gold dot = rotate &nbsp;·&nbsp; Corner = resize
+      <div class="canvas-bar-count">on canvas: <span id="countDisplay">0</span></div>
+    </div>
+
+    <div id="canvas">
+      <div class="canvas-empty" id="emptyMsg">
+        <div class="canvas-empty-title">Your bouquet starts here</div>
+        <div class="canvas-empty-sub">← pick a flower</div>
+      </div>
+      <!--
+        Upload your holder/vase image as "holder.png" in Replit.
+        It will appear at the bottom of the canvas automatically.
+      -->
+      <img src="holder.png" class="holder-img" id="holderImg" onerror="this.style.display='none'"/>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: Layers Panel ══ -->
+  <aside class="panel-right">
+    <div class="panel-header">Layers</div>
+    <div class="layers-list" id="layersList">
+      <div class="layers-empty" id="layersEmpty">
+        <p>Added flowers will<br>appear here as layers</p>
+      </div>
+    </div>
+    <div class="layers-footer">
+      <button class="btn btn-sm btn-ghost" style="width:100%;justify-content:center" onclick="moveSelectedUp()">↑ Move Up</button>
+      <button class="btn btn-sm btn-ghost" style="width:100%;justify-content:center" onclick="moveSelectedDown()">↓ Move Down</button>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Submit Overlay -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">Your Bouquet</div>
+    <div class="modal-sub">Your custom arrangement is ready to save.</div>
+    <canvas id="exportCanvas"></canvas>
+    <div class="modal-actions">
+      <button class="btn btn-md btn-ghost" onclick="closeModal()">← Edit More</button>
+      <button class="btn btn-md btn-accent" onclick="downloadBouquet()">↓ Download</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   FLOWERS — Add your own images here.
+   Upload PNG files to Replit, then list them below.
+   ═══════════════════════════════════════════════════════════ */
+const FLOWERS = [
+  { name:"Rose",      src:"rose.png" },
+  { name:"Tulip",     src:"tulip.png" },
+  { name:"Sunflower", src:"sunflower.png" },
+  { name:"Lily",      src:"lily.png" },
+  { name:"Daisy",     src:"daisy.png" },
+  { name:"Orchid",    src:"orchid.png" },
+  { name:"Lavender",  src:"lavender.png" },
+  { name:"Peony",     src:"peony.png" },
+];
+
+/* ── fallback SVG when image not found ── */
+const FALLBACK = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><text y='52' font-size='52'>🌸</text></svg>`;
+
+/* ── Build flower picker sidebar ── */
+const flowerGrid = document.getElementById('flowerGrid');
+FLOWERS.forEach(f => {
+  const c = document.createElement('div');
+  c.className = 'flower-card';
+  c.innerHTML = `<img src="${f.src}" alt="${f.name}" onerror="this.src='${FALLBACK}'"/>
+                 <div class="flower-card-name">${f.name}</div>`;
+  c.addEventListener('click', () => addFlower(f));
+  flowerGrid.appendChild(c);
+});
+
+/* ── Global state ── */
+let selectedEl = null;   // currently selected placed-flower div
+let zTop = 10;
+let layerIdCounter = 0;
+
+/* ── Layers array — tracks order (index 0 = topmost visually) ── */
+let layers = []; // each: { id, el, name, src, hidden }
+
+/* ══════════════════════════════════════════════
+   ADD FLOWER
+══════════════════════════════════════════════ */
+function addFlower(f) {
+  const canvas = document.getElementById('canvas');
+  const cw = canvas.offsetWidth, ch = canvas.offsetHeight;
+  const size = 100;
+  const x = Math.random() * (cw - size - 40) + 20;
+  const y = Math.random() * (ch - size - 120) + 20;
+
+  const id = ++layerIdCounter;
+  const el = document.createElement('div');
+  el.className = 'placed-flower';
+  el.dataset.id = id;
+  el.dataset.rotation = 0;
+  el.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;z-index:${++zTop}`;
+
+  el.innerHTML = `
+    <div class="f-toolbar">
+      <button class="ftb" onclick="stepResize(event,this,-15)">− Size</button>
+      <button class="ftb" onclick="stepResize(event,this,15)">+ Size</button>
+      <div class="ftb-sep"></div>
+      <button class="ftb" onclick="stepRotate(event,this,-15)">↺</button>
+      <button class="ftb" onclick="stepRotate(event,this,15)">↻</button>
+      <div class="ftb-sep"></div>
+      <button class="ftb ftb-del" onclick="deleteFlowerById(${id})">✕ Del</button>
+    </div>
+    <div class="rot-handle" title="Drag to rotate">↻</div>
+    <div class="rsz-handle"></div>
+    <img src="${f.src}" alt="${f.name}" onerror="this.src='${FALLBACK}'"/>
+  `;
+
+  canvas.appendChild(el);
+  makeDraggable(el);
+  makeRotatable(el);
+  makeResizable(el);
+  el.addEventListener('mousedown', e => {
+    if(!e.target.classList.contains('ftb') &&
+       !e.target.classList.contains('rot-handle') &&
+       !e.target.classList.contains('rsz-handle'))
+      selectById(id);
+  });
+
+  // Add to layers list (new = on top)
+  layers.unshift({ id, el, name: f.name, src: f.src, hidden: false });
+  rebuildLayers();
+  selectById(id);
+  updateCount();
+  showToast(`${f.name} added`);
+}
+
+/* ══════════════════════════════════════════════
+   SELECT
+══════════════════════════════════════════════ */
+function selectById(id) {
+  if(selectedEl) selectedEl.classList.remove('selected');
+  const layer = layers.find(l => l.id === id);
+  if(!layer){ selectedEl=null; rebuildLayers(); return; }
+  selectedEl = layer.el;
+  selectedEl.classList.add('selected');
+  rebuildLayers();
+}
+
+document.getElementById('canvas').addEventListener('mousedown', e => {
+  if(e.target === document.getElementById('canvas') || e.target.id==='emptyMsg'
+     || e.target.classList.contains('canvas-empty-title')
+     || e.target.classList.contains('canvas-empty-sub')){
+    if(selectedEl) selectedEl.classList.remove('selected');
+    selectedEl = null;
+    rebuildLayers();
+  }
+});
+
+/* ══════════════════════════════════════════════
+   LAYERS PANEL
+══════════════════════════════════════════════ */
+function rebuildLayers() {
+  const list = document.getElementById('layersList');
+  const empty = document.getElementById('layersEmpty');
+
+  if(layers.length === 0){
+    list.innerHTML = '';
+    list.appendChild(empty);
+    empty.style.display='flex';
+    return;
+  }
+  empty.style.display='none';
+
+  // sync z-indices: layers[0] = topmost
+  layers.forEach((l, i) => {
+    l.el.style.zIndex = (layers.length - i) + 10;
+  });
+
+  list.innerHTML = '';
+  layers.forEach((layer, i) => {
+    const isSelected = selectedEl === layer.el;
+    const div = document.createElement('div');
+    div.className = 'layer-item' + (isSelected?' layer-selected':'') + (layer.hidden?' layer-hidden':'');
+    div.dataset.id = layer.id;
+    div.innerHTML = `
+      <div class="layer-grip" title="Drag to reorder">⠿</div>
+      <img class="layer-thumb" src="${layer.src}" onerror="this.src='${FALLBACK}'"/>
+      <div class="layer-info">
+        <div class="layer-name">${layer.name}</div>
+        <div class="layer-sub">#${layers.length - i}</div>
+      </div>
+      <div class="layer-actions">
+        <button class="layer-btn l-vis ${layer.hidden?'hidden-icon':''}"
+          title="${layer.hidden?'Show':'Hide'}"
+          onclick="toggleHide(event,${layer.id})">${layer.hidden?'👁':'👁'}</button>
+        <button class="layer-btn l-del" title="Delete"
+          onclick="deleteFlowerById(${layer.id})">✕</button>
+      </div>
+    `;
+    div.addEventListener('click', e => {
+      if(e.target.classList.contains('layer-btn')) return;
+      if(!layer.hidden) selectById(layer.id);
+    });
+    list.appendChild(div);
+  });
+
+  // drag-to-reorder on layer items
+  attachLayerDrag();
+}
+
+/* ── layer drag-to-reorder ── */
+let dragLayerId = null;
+function attachLayerDrag() {
+  document.querySelectorAll('.layer-grip').forEach(grip => {
+    grip.addEventListener('mousedown', e => {
+      e.stopPropagation();
+      dragLayerId = parseInt(grip.closest('.layer-item').dataset.id);
+    });
+  });
+}
+document.addEventListener('mousemove', e => {
+  if(dragLayerId == null) return;
+  const list = document.getElementById('layersList');
+  const items = [...list.querySelectorAll('.layer-item')];
+  items.forEach(item => {
+    const r = item.getBoundingClientRect();
+    const mid = r.top + r.height/2;
+    if(e.clientY > r.top && e.clientY < r.bottom) {
+      const targetId = parseInt(item.dataset.id);
+      if(targetId !== dragLayerId){
+        const fromIdx = layers.findIndex(l=>l.id===dragLayerId);
+        const toIdx   = layers.findIndex(l=>l.id===targetId);
+        if(fromIdx>-1 && toIdx>-1){
+          const [moved] = layers.splice(fromIdx,1);
+          layers.splice(toIdx,0,moved);
+          rebuildLayers();
+        }
+      }
+    }
+  });
+});
+document.addEventListener('mouseup', () => { dragLayerId = null; });
+
+/* ── move selected up/down ── */
+function moveSelectedUp(){
+  if(!selectedEl) return;
+  const id = parseInt(selectedEl.dataset.id);
+  const idx = layers.findIndex(l=>l.id===id);
+  if(idx>0){ [layers[idx-1],layers[idx]]=[layers[idx],layers[idx-1]]; rebuildLayers(); }
+}
+function moveSelectedDown(){
+  if(!selectedEl) return;
+  const id = parseInt(selectedEl.dataset.id);
+  const idx = layers.findIndex(l=>l.id===id);
+  if(idx<layers.length-1){ [layers[idx+1],layers[idx]]=[layers[idx],layers[idx+1]]; rebuildLayers(); }
+}
+
+/* ── toggle hide ── */
+function toggleHide(e, id){
+  e.stopPropagation();
+  const layer = layers.find(l=>l.id===id);
+  if(!layer) return;
+  layer.hidden = !layer.hidden;
+  layer.el.classList.toggle('hidden-flower', layer.hidden);
+  if(layer.hidden && selectedEl===layer.el){ selectedEl.classList.remove('selected'); selectedEl=null; }
+  rebuildLayers();
+  showToast(layer.hidden ? 'Hidden' : 'Visible');
+}
+
+/* ── delete ── */
+function deleteFlowerById(id){
+  const idx = layers.findIndex(l=>l.id===id);
+  if(idx===-1) return;
+  const layer = layers[idx];
+  if(selectedEl===layer.el){ selectedEl=null; }
+  layer.el.remove();
+  layers.splice(idx,1);
+  rebuildLayers();
+  updateCount();
+  showToast('Removed');
+}
+
+function clearAll(){
+  layers.forEach(l=>l.el.remove());
+  layers=[];selectedEl=null;
+  rebuildLayers();updateCount();
+  showToast('Canvas cleared');
+}
+
+function updateCount(){
+  document.getElementById('countDisplay').textContent = layers.length;
+  document.getElementById('emptyMsg').style.display = layers.length?'none':'block';
+}
+
+/* ══════════════════════════════════════════════
+   DRAG
+══════════════════════════════════════════════ */
+function makeDraggable(el){
+  let drag=false,sx,sy,ox,oy;
+  el.addEventListener('mousedown', e=>{
+    if(e.target.classList.contains('rot-handle')||
+       e.target.classList.contains('rsz-handle')||
+       e.target.classList.contains('ftb')) return;
+    e.preventDefault();
+    drag=true; sx=e.clientX; sy=e.clientY;
+    ox=parseInt(el.style.left); oy=parseInt(el.style.top);
+  });
+  document.addEventListener('mousemove', e=>{
+    if(!drag) return;
+    const c=document.getElementById('canvas');
+    const nx=Math.max(0,Math.min(c.offsetWidth-el.offsetWidth, ox+(e.clientX-sx)));
+    const ny=Math.max(0,Math.min(c.offsetHeight-el.offsetHeight, oy+(e.clientY-sy)));
+    el.style.left=nx+'px'; el.style.top=ny+'px';
+  });
+  document.addEventListener('mouseup',()=>{drag=false});
+}
+
+/* ══════════════════════════════════════════════
+   ROTATE (handle drag)
+══════════════════════════════════════════════ */
+function makeRotatable(el){
+  const h=el.querySelector('.rot-handle');
+  let rot=false;
+  h.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();rot=true;});
+  document.addEventListener('mousemove',e=>{
+    if(!rot) return;
+    const r=el.getBoundingClientRect();
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const angle=Math.atan2(e.clientY-cy,e.clientX-cx)*(180/Math.PI)+90;
+    el.dataset.rotation=angle;
+    el.style.transform=`rotate(${angle}deg)`;
+  });
+  document.addEventListener('mouseup',()=>{rot=false});
+}
+
+/* ══════════════════════════════════════════════
+   RESIZE (corner handle drag)
+══════════════════════════════════════════════ */
+function makeResizable(el){
+  const h=el.querySelector('.rsz-handle');
+  let resizing=false,sx,sz;
+  h.addEventListener('mousedown',e=>{
+    e.preventDefault();e.stopPropagation();
+    resizing=true;sx=e.clientX;sz=el.offsetWidth;
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!resizing) return;
+    const ns=Math.max(40,Math.min(320,sz+(e.clientX-sx)));
+    el.style.width=ns+'px';el.style.height=ns+'px';
+  });
+  document.addEventListener('mouseup',()=>{resizing=false});
+}
+
+/* ── step controls from toolbar ── */
+function stepResize(e,btn,delta){
+  e.stopPropagation();
+  const el=btn.closest('.placed-flower');
+  const ns=Math.max(40,Math.min(320,el.offsetWidth+delta));
+  el.style.width=ns+'px';el.style.height=ns+'px';
+}
+function stepRotate(e,btn,delta){
+  e.stopPropagation();
+  const el=btn.closest('.placed-flower');
+  const r=(parseFloat(el.dataset.rotation)||0)+delta;
+  el.dataset.rotation=r;
+  el.style.transform=`rotate(${r}deg)`;
+}
+
+/* ══════════════════════════════════════════════
+   SAVE / EXPORT
+══════════════════════════════════════════════ */
+function submitBouquet(){
+  if(!layers.length){showToast('Add some flowers first!');return;}
+  if(selectedEl){selectedEl.classList.remove('selected');selectedEl=null;}
+
+  setTimeout(()=>{
+    const canvas=document.getElementById('canvas');
+    const ec=document.getElementById('exportCanvas');
+    const W=canvas.offsetWidth, H=canvas.offsetHeight;
+    ec.width=W;ec.height=H;
+    const ctx=ec.getContext('2d');
+
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.7);
+    g.addColorStop(0,'#17120a');g.addColorStop(1,'#0a0806');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+    // draw in reverse layer order (bottom first)
+    const visibleLayers=[...layers].filter(l=>!l.hidden).reverse();
+    const holderImg=document.getElementById('holderImg');
+
+    const promises=visibleLayers.map(layer=>new Promise(res=>{
+      const img=layer.el.querySelector('img');
+      const left=parseInt(layer.el.style.left);
+      const top=parseInt(layer.el.style.top);
+      const w=layer.el.offsetWidth, h=layer.el.offsetHeight;
+      const rot=parseFloat(layer.el.dataset.rotation||0)*Math.PI/180;
+      const tmp=new Image();
+      tmp.crossOrigin='anonymous';
+      tmp.onload=()=>{
+        ctx.save();
+        ctx.translate(left+w/2,top+h/2);
+        ctx.rotate(rot);
+        ctx.drawImage(tmp,-w/2,-h/2,w,h);
+        ctx.restore();res();
+      };
+      tmp.onerror=()=>res();
+      tmp.src=img.src;
+    }));
+
+    // also draw holder on export
+    if(holderImg&&holderImg.complete&&holderImg.naturalWidth){
+      promises.push(new Promise(res=>{
+        const hw=200, hh=holderImg.naturalHeight*(200/holderImg.naturalWidth);
+        ctx.drawImage(holderImg,W/2-hw/2,H-hh,hw,hh);res();
+      }));
+    }
+
+    Promise.all(promises).then(()=>{
+      document.getElementById('overlay').classList.add('active');
+    });
+  },120);
+}
+
+function closeModal(){document.getElementById('overlay').classList.remove('active')}
+
+function downloadBouquet(){
+  const link=document.createElement('a');
+  link.download='my-bouquet.png';
+  link.href=document.getElementById('exportCanvas').toDataURL('image/png');
+  link.click();
+  showToast('Downloaded!');
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+</script>
+</body>
+</html>
